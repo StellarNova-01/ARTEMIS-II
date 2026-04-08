@@ -1,0 +1,1070 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>NASA — Artemis II Mission Control</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --nasa-blue: #0b3d91;
+    --nasa-red: #fc3d21;
+    --nasa-white: #ffffff;
+    --space-dark: #050a14;
+    --space-mid: #0d1b2a;
+    --space-panel: #0f2033;
+    --space-card: #132840;
+    --accent-blue: #4da6ff;
+    --accent-cyan: #00d4ff;
+    --accent-gold: #ffd700;
+    --text-primary: #e8f4fd;
+    --text-secondary: #8fb5d4;
+    --text-muted: #5a7a94;
+    --border: rgba(77, 166, 255, 0.18);
+    --border-bright: rgba(77, 166, 255, 0.45);
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    --font-mono: 'Courier New', Courier, monospace;
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--space-dark);
+    color: var(--text-primary);
+    font-family: var(--font);
+    font-size: 14px;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+
+  /* ─── HEADER ─────────────────────────────────────────── */
+  #header {
+    background: linear-gradient(180deg, #0a1f3a 0%, #071526 100%);
+    border-bottom: 1px solid var(--border-bright);
+    padding: 12px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+  }
+
+  .nasa-wordmark {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .nasa-meatball {
+    width: 52px;
+    height: 52px;
+  }
+
+  .mission-title {
+    display: flex;
+    flex-direction: column;
+  }
+  .mission-title span:first-child {
+    font-size: 11px;
+    letter-spacing: 3px;
+    color: var(--text-secondary);
+    text-transform: uppercase;
+  }
+  .mission-title span:last-child {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: var(--nasa-white);
+  }
+
+  /* ─── MISSION TIMER ──────────────────────────────────── */
+  #timer-bar {
+    background: linear-gradient(135deg, var(--nasa-blue) 0%, #0d2f6e 100%);
+    border: 1px solid var(--border-bright);
+    border-radius: 10px;
+    padding: 12px 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 340px;
+  }
+  .timer-label {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 4px;
+  }
+  .timer-digits {
+    font-family: var(--font-mono);
+    font-size: 28px;
+    font-weight: 700;
+    color: var(--accent-gold);
+    letter-spacing: 3px;
+    line-height: 1.1;
+  }
+  .timer-sub {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    letter-spacing: 1px;
+  }
+
+  /* Live badge */
+  .live-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(252, 61, 33, 0.12);
+    border: 1px solid rgba(252, 61, 33, 0.4);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--nasa-red);
+    letter-spacing: 1.5px;
+  }
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    background: var(--nasa-red);
+    border-radius: 50%;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.4; transform: scale(0.75); }
+  }
+
+  /* ─── MAIN LAYOUT ────────────────────────────────────── */
+  #main {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    grid-template-rows: auto auto;
+    gap: 0;
+    min-height: calc(100vh - 78px);
+  }
+
+  /* ─── CREW SIDEBAR ───────────────────────────────────── */
+  #crew-sidebar {
+    background: var(--space-panel);
+    border-right: 1px solid var(--border);
+    padding: 20px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    grid-row: 1 / 3;
+  }
+
+  .sidebar-heading {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    text-align: center;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .crew-card {
+    background: var(--space-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 14px 12px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+    cursor: default;
+  }
+  .crew-card:hover {
+    border-color: var(--border-bright);
+    box-shadow: 0 0 18px rgba(77, 166, 255, 0.12);
+  }
+
+  .crew-avatar {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-blue);
+    object-fit: cover;
+    background: var(--space-mid);
+  }
+  .avatar-placeholder {
+    width: 68px;
+    height: 68px;
+    border-radius: 50%;
+    border: 2px solid var(--accent-blue);
+    background: var(--nasa-blue);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--nasa-white);
+    flex-shrink: 0;
+  }
+
+  .crew-name {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+    text-align: center;
+    line-height: 1.3;
+  }
+  .crew-role {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--accent-gold);
+    text-align: center;
+  }
+  .crew-agency {
+    font-size: 10px;
+    color: var(--text-muted);
+    text-align: center;
+  }
+  .crew-flag {
+    font-size: 18px;
+  }
+
+  /* ─── CENTER PANEL ───────────────────────────────────── */
+  #center-panel {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ─── TRAJECTORY MAP ─────────────────────────────────── */
+  #trajectory-section {
+    background: var(--space-mid);
+    border-bottom: 1px solid var(--border);
+    padding: 20px 24px;
+    flex: 1;
+  }
+
+  .section-heading {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 14px;
+  }
+
+  #trajectory-canvas {
+    width: 100%;
+    max-width: 860px;
+    display: block;
+    margin: 0 auto;
+  }
+
+  /* ─── STATS ROW ──────────────────────────────────────── */
+  #stats-row {
+    background: var(--space-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .stat-card {
+    background: var(--space-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+    flex: 1;
+    min-width: 130px;
+  }
+  .stat-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--accent-cyan);
+  }
+  .stat-unit {
+    font-size: 11px;
+    color: var(--text-secondary);
+    margin-left: 4px;
+  }
+
+  /* ─── PHASE PROGRESS ─────────────────────────────────── */
+  #phase-section {
+    background: var(--space-panel);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 24px;
+  }
+
+  .phase-track {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    margin-top: 10px;
+  }
+  .phase-node {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    flex: 1;
+    position: relative;
+  }
+  .phase-circle {
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    border: 2px solid var(--text-muted);
+    background: var(--space-dark);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    z-index: 1;
+    position: relative;
+  }
+  .phase-circle.done {
+    border-color: var(--accent-cyan);
+    background: rgba(0, 212, 255, 0.15);
+    color: var(--accent-cyan);
+  }
+  .phase-circle.active {
+    border-color: var(--accent-gold);
+    background: rgba(255, 215, 0, 0.15);
+    box-shadow: 0 0 14px rgba(255, 215, 0, 0.35);
+    animation: glow 2s ease-in-out infinite;
+  }
+  @keyframes glow {
+    0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.3); }
+    50% { box-shadow: 0 0 22px rgba(255, 215, 0, 0.7); }
+  }
+  .phase-text {
+    font-size: 10px;
+    text-align: center;
+    color: var(--text-muted);
+    max-width: 70px;
+    line-height: 1.3;
+  }
+  .phase-text.done { color: var(--accent-cyan); }
+  .phase-text.active { color: var(--accent-gold); font-weight: 700; }
+  .phase-connector {
+    height: 2px;
+    flex: 1;
+    background: var(--text-muted);
+    margin-bottom: 28px;
+    max-width: 60px;
+  }
+  .phase-connector.done { background: var(--accent-cyan); }
+
+  /* ─── GALLERY SECTION ────────────────────────────────── */
+  #gallery-section {
+    background: var(--space-dark);
+    padding: 24px;
+    border-top: 1px solid var(--border);
+  }
+
+  .gallery-heading {
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent-cyan);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .gallery-heading::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .gallery-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+  }
+
+  .gallery-item {
+    background: var(--space-card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    transition: border-color 0.2s, transform 0.2s;
+    cursor: pointer;
+  }
+  .gallery-item:hover {
+    border-color: var(--border-bright);
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(0,0,0,0.5);
+  }
+  .gallery-img-wrap {
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    background: var(--space-dark);
+    overflow: hidden;
+    position: relative;
+  }
+  .gallery-img-wrap img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+  }
+  .gallery-img-wrap .img-placeholder {
+    width: 100%;
+    height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .gallery-caption {
+    padding: 12px 14px;
+  }
+  .gallery-caption h4 {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 4px;
+    line-height: 1.4;
+  }
+  .gallery-caption p {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+  .gallery-caption .img-date {
+    font-size: 10px;
+    color: var(--accent-gold);
+    margin-bottom: 4px;
+    font-family: var(--font-mono);
+  }
+
+  /* ─── FOOTER ─────────────────────────────────────────── */
+  #footer {
+    background: #030810;
+    border-top: 1px solid var(--border);
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    grid-column: 1 / -1;
+  }
+  .footer-text {
+    font-size: 11px;
+    color: var(--text-muted);
+  }
+  .footer-links {
+    display: flex;
+    gap: 16px;
+  }
+  .footer-links a {
+    font-size: 11px;
+    color: var(--accent-blue);
+    text-decoration: none;
+  }
+  .footer-links a:hover { text-decoration: underline; }
+
+  /* ─── SCROLLBAR ──────────────────────────────────────── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--space-dark); }
+  ::-webkit-scrollbar-thumb { background: var(--nasa-blue); border-radius: 3px; }
+</style>
+</head>
+<body>
+
+<!-- ══ HEADER ═══════════════════════════════════════════ -->
+<header id="header">
+  <div class="nasa-wordmark">
+    <!-- NASA Meatball SVG -->
+    <svg class="nasa-meatball" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+      <circle cx="50" cy="50" r="48" fill="#0b3d91"/>
+      <path d="M50 6 C26 6 6 26 6 50 C6 74 26 94 50 94 C74 94 94 74 94 50 C94 26 74 6 50 6Z" fill="#0b3d91" stroke="white" stroke-width="2.5"/>
+      <ellipse cx="50" cy="50" rx="44" ry="44" fill="none" stroke="white" stroke-width="2.5"/>
+      <!-- orbit ring -->
+      <ellipse cx="50" cy="50" rx="44" ry="14" fill="none" stroke="#fc3d21" stroke-width="3.5" transform="rotate(-30 50 50)"/>
+      <!-- stars -->
+      <circle cx="28" cy="34" r="2" fill="white"/>
+      <circle cx="38" cy="26" r="1.5" fill="white"/>
+      <circle cx="22" cy="50" r="2" fill="white"/>
+      <circle cx="30" cy="62" r="1.5" fill="white"/>
+      <!-- NASA text -->
+      <text x="50" y="55" text-anchor="middle" font-size="16" font-weight="900" font-family="Arial Black, sans-serif" fill="white" letter-spacing="2">NASA</text>
+    </svg>
+    <div class="mission-title">
+      <span>National Aeronautics and Space Administration</span>
+      <span>ARTEMIS II — MISSION CONTROL</span>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div id="timer-bar">
+    <div class="timer-label">Mission Elapsed Time (MET)</div>
+    <div class="timer-digits" id="met-display">000:00:00:00</div>
+    <div class="timer-sub">Launch: April 1, 2026 · 22:35 UTC &nbsp;|&nbsp; Splashdown: April 10, 2026 ~00:07 UTC</div>
+  </div>
+
+  <div class="live-badge">
+    <span class="live-dot"></span>
+    LIVE MISSION
+  </div>
+</header>
+
+<!-- ══ MAIN LAYOUT ════════════════════════════════════════ -->
+<div id="main">
+
+  <!-- ── CREW SIDEBAR ──────────────────────────────────── -->
+  <aside id="crew-sidebar">
+    <div class="sidebar-heading">Flight Crew</div>
+
+    <!-- Reid Wiseman -->
+    <div class="crew-card">
+      <div class="avatar-placeholder">RW</div>
+      <div class="crew-name">Reid Wiseman</div>
+      <div class="crew-role">Commander</div>
+      <div class="crew-flag">🇺🇸</div>
+      <div class="crew-agency">NASA — U.S. Navy Capt. (Ret.)</div>
+    </div>
+
+    <!-- Victor Glover -->
+    <div class="crew-card">
+      <div class="avatar-placeholder">VG</div>
+      <div class="crew-name">Victor Glover</div>
+      <div class="crew-role">Pilot</div>
+      <div class="crew-flag">🇺🇸</div>
+      <div class="crew-agency">NASA — U.S. Navy Cmdr.</div>
+    </div>
+
+    <!-- Christina Koch -->
+    <div class="crew-card">
+      <div class="avatar-placeholder">CK</div>
+      <div class="crew-name">Christina Koch</div>
+      <div class="crew-role">Mission Specialist</div>
+      <div class="crew-flag">🇺🇸</div>
+      <div class="crew-agency">NASA — Engineer / Astronaut</div>
+    </div>
+
+    <!-- Jeremy Hansen -->
+    <div class="crew-card">
+      <div class="avatar-placeholder">JH</div>
+      <div class="crew-name">Jeremy Hansen</div>
+      <div class="crew-role">Mission Specialist</div>
+      <div class="crew-flag">🇨🇦</div>
+      <div class="crew-agency">CSA — Canadian Space Agency</div>
+    </div>
+
+    <!-- Orion Callsign -->
+    <div style="border-top:1px solid var(--border);padding-top:12px;text-align:center;">
+      <div style="font-size:10px;letter-spacing:2px;color:var(--text-muted);text-transform:uppercase;margin-bottom:4px;">Spacecraft</div>
+      <div style="font-size:15px;font-weight:700;color:var(--accent-gold);">Orion "Integrity"</div>
+      <div style="font-size:10px;color:var(--text-muted);margin-top:3px;">Artemis II · Flight Day <span id="flight-day">—</span></div>
+    </div>
+  </aside>
+
+  <!-- ── CENTER PANEL ───────────────────────────────────── -->
+  <div id="center-panel">
+
+    <!-- Trajectory -->
+    <div id="trajectory-section">
+      <div class="section-heading">Flight Trajectory &amp; Spacecraft Position</div>
+      <svg id="trajectory-canvas" viewBox="0 0 860 400" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="spaceGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#0d1b2a"/>
+            <stop offset="100%" stop-color="#050a14"/>
+          </radialGradient>
+          <radialGradient id="earthGrad" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#4da6ff"/>
+            <stop offset="50%" stop-color="#1a5276"/>
+            <stop offset="100%" stop-color="#0b1e35"/>
+          </radialGradient>
+          <radialGradient id="moonGrad" cx="40%" cy="35%" r="60%">
+            <stop offset="0%" stop-color="#d4cfc9"/>
+            <stop offset="60%" stop-color="#9e9a94"/>
+            <stop offset="100%" stop-color="#6b6560"/>
+          </radialGradient>
+          <radialGradient id="sunGlowGrad" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="rgba(255,215,0,0.18)"/>
+            <stop offset="100%" stop-color="rgba(255,215,0,0)"/>
+          </radialGradient>
+          <filter id="orionGlow">
+            <feGaussianBlur stdDeviation="3" result="blur"/>
+            <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+          <marker id="arrowBlue" markerWidth="6" markerHeight="6" refX="3" refY="3" orient="auto">
+            <path d="M0,0 L6,3 L0,6 Z" fill="rgba(77,166,255,0.6)"/>
+          </marker>
+        </defs>
+
+        <!-- Space background -->
+        <rect width="860" height="400" fill="url(#spaceGrad)"/>
+
+        <!-- Stars -->
+        <g fill="white" opacity="0.45">
+          <circle cx="50" cy="30" r="1"/>   <circle cx="130" cy="70" r="0.8"/>
+          <circle cx="200" cy="15" r="1.2"/> <circle cx="310" cy="45" r="0.7"/>
+          <circle cx="400" cy="25" r="1"/>   <circle cx="480" cy="60" r="0.9"/>
+          <circle cx="560" cy="18" r="1.1"/> <circle cx="650" cy="40" r="0.8"/>
+          <circle cx="720" cy="75" r="1.2"/> <circle cx="810" cy="22" r="0.9"/>
+          <circle cx="80" cy="110" r="0.8"/> <circle cx="170" cy="140" r="1"/>
+          <circle cx="270" cy="90" r="0.7"/> <circle cx="380" cy="100" r="1.1"/>
+          <circle cx="500" cy="115" r="0.8"/><circle cx="600" cy="88" r="1"/>
+          <circle cx="700" cy="120" r="0.9"/><circle cx="780" cy="95" r="0.8"/>
+          <circle cx="60" cy="300" r="0.8"/> <circle cx="150" cy="340" r="1"/>
+          <circle cx="240" cy="290" r="0.7"/><circle cx="340" cy="310" r="1.1"/>
+          <circle cx="430" cy="355" r="0.8"/><circle cx="530" cy="325" r="1"/>
+          <circle cx="620" cy="370" r="0.9"/><circle cx="710" cy="310" r="0.8"/>
+          <circle cx="800" cy="345" r="1"/>  <circle cx="840" cy="295" r="0.7"/>
+        </g>
+
+        <!-- Earth (left) -->
+        <circle cx="95" cy="210" r="58" fill="url(#earthGrad)" opacity="0.95"/>
+        <!-- Earth cloud wisps -->
+        <ellipse cx="80" cy="195" rx="22" ry="8" fill="rgba(255,255,255,0.15)" transform="rotate(-25 80 195)"/>
+        <ellipse cx="110" cy="225" rx="18" ry="6" fill="rgba(255,255,255,0.1)" transform="rotate(15 110 225)"/>
+        <!-- Earth glow -->
+        <circle cx="95" cy="210" r="68" fill="none" stroke="rgba(77,166,255,0.25)" stroke-width="10"/>
+        <text x="95" y="282" text-anchor="middle" font-size="11" fill="rgba(77,166,255,0.8)" font-family="Arial, sans-serif" font-weight="bold">EARTH</text>
+        <text x="95" y="295" text-anchor="middle" font-size="9" fill="rgba(77,166,255,0.5)" font-family="Arial, sans-serif">Launch: Apr 1</text>
+
+        <!-- Moon (right) -->
+        <circle cx="755" cy="200" r="46" fill="url(#moonGrad)" opacity="0.95"/>
+        <!-- Moon craters -->
+        <circle cx="742" cy="192" r="6" fill="none" stroke="rgba(0,0,0,0.25)" stroke-width="1.5"/>
+        <circle cx="763" cy="212" r="4" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="1.2"/>
+        <circle cx="748" cy="215" r="3" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="1"/>
+        <circle cx="770" cy="190" r="5" fill="none" stroke="rgba(0,0,0,0.2)" stroke-width="1.2"/>
+        <!-- Moon glow -->
+        <circle cx="755" cy="200" r="56" fill="none" stroke="rgba(220,215,200,0.2)" stroke-width="9"/>
+        <text x="755" y="256" text-anchor="middle" font-size="11" fill="rgba(220,215,200,0.8)" font-family="Arial, sans-serif" font-weight="bold">MOON</text>
+        <text x="755" y="269" text-anchor="middle" font-size="9" fill="rgba(220,215,200,0.5)" font-family="Arial, sans-serif">Flyby: Apr 6</text>
+
+        <!-- High Earth Orbit circle (faint, dashed) -->
+        <ellipse cx="95" cy="210" rx="92" ry="92" fill="none" stroke="rgba(77,166,255,0.12)" stroke-width="1" stroke-dasharray="4 4"/>
+
+        <!-- Trans-lunar trajectory (outbound arc) -->
+        <!-- Main arc path from Earth toward Moon -->
+        <path d="M 150 175 Q 420 30 710 185"
+              fill="none" stroke="rgba(77,166,255,0.5)" stroke-width="1.8"
+              stroke-dasharray="6 3" marker-end="url(#arrowBlue)"/>
+
+        <!-- Return trajectory arc -->
+        <path d="M 710 215 Q 420 370 148 243"
+              fill="none" stroke="rgba(0,212,255,0.35)" stroke-width="1.5"
+              stroke-dasharray="5 4"/>
+
+        <!-- Figure-eight label -->
+        <text x="430" y="200" text-anchor="middle" font-size="10" fill="rgba(77,166,255,0.5)"
+              font-family="Arial, sans-serif" font-style="italic">Free-return trajectory</text>
+
+        <!-- Splashdown label -->
+        <text x="148" y="258" text-anchor="middle" font-size="9" fill="rgba(0,212,255,0.55)"
+              font-family="Arial, sans-serif">⬇ Splashdown Apr 10</text>
+
+        <!-- ─── ORION SPACECRAFT (animated) ─── -->
+        <!-- Position determined by JS; this is the SVG group that gets repositioned -->
+        <g id="orion-craft" filter="url(#orionGlow)">
+          <!-- Capsule body -->
+          <ellipse cx="0" cy="0" rx="9" ry="7" fill="#e8e8e8" stroke="white" stroke-width="0.8"/>
+          <!-- Heat shield base -->
+          <path d="M-9,2 Q0,10 9,2" fill="#b0522d" stroke="#8b3a1e" stroke-width="0.5"/>
+          <!-- Solar arrays (wings) -->
+          <rect x="-20" y="-3" width="10" height="5" rx="1" fill="#2a52b8" stroke="rgba(77,166,255,0.6)" stroke-width="0.5"/>
+          <rect x="10" y="-3" width="10" height="5" rx="1" fill="#2a52b8" stroke="rgba(77,166,255,0.6)" stroke-width="0.5"/>
+          <!-- Service module -->
+          <rect x="-5" y="-14" width="10" height="9" rx="2" fill="#9e9e9e" stroke="#bbb" stroke-width="0.5"/>
+          <!-- Engine nozzle -->
+          <polygon points="-3,-14 3,-14 4,-19 -4,-19" fill="#666"/>
+          <!-- Cockpit glow -->
+          <circle cx="0" cy="-3" r="2.5" fill="rgba(255,220,100,0.5)"/>
+          <!-- Position indicator glow -->
+          <circle cx="0" cy="0" r="18" fill="rgba(255,215,0,0.06)"/>
+          <circle cx="0" cy="0" r="13" fill="none" stroke="rgba(255,215,0,0.3)" stroke-width="0.8"/>
+          <!-- Orion label -->
+          <text x="0" y="-24" text-anchor="middle" font-size="9.5" fill="#ffd700"
+                font-family="Arial, sans-serif" font-weight="bold">ORION</text>
+          <text x="0" y="-13.5" text-anchor="middle" font-size="8" fill="rgba(255,215,0,0.7)"
+                font-family="Arial, sans-serif">Integrity</text>
+        </g>
+
+        <!-- Distance readout -->
+        <rect x="295" y="155" width="270" height="50" rx="6" fill="rgba(13,27,42,0.85)" stroke="rgba(77,166,255,0.35)" stroke-width="1"/>
+        <text x="430" y="175" text-anchor="middle" font-size="10" fill="rgba(0,212,255,0.8)"
+              font-family="Arial, sans-serif" letter-spacing="2">CURRENT POSITION</text>
+        <text id="svg-distance" x="430" y="194" text-anchor="middle" font-size="12.5"
+              fill="#ffd700" font-family="Courier New, monospace" font-weight="bold">
+          — mi from Earth
+        </text>
+
+        <!-- Mission phase label -->
+        <rect x="310" y="218" width="240" height="24" rx="5"
+              fill="rgba(13,27,42,0.75)" stroke="rgba(255,215,0,0.25)" stroke-width="0.8"/>
+        <text id="svg-phase" x="430" y="233" text-anchor="middle" font-size="10"
+              fill="rgba(255,215,0,0.9)" font-family="Arial, sans-serif">PHASE: Initializing…</text>
+
+        <!-- Scale bar -->
+        <line x1="310" y1="385" x2="550" y2="385" stroke="rgba(255,255,255,0.2)" stroke-width="1"/>
+        <line x1="310" y1="381" x2="310" y2="389" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        <line x1="550" y1="381" x2="550" y2="389" stroke="rgba(255,255,255,0.3)" stroke-width="1"/>
+        <text x="430" y="398" text-anchor="middle" font-size="9" fill="rgba(255,255,255,0.3)"
+              font-family="Arial, sans-serif">≈ 250,000 miles</text>
+      </svg>
+    </div><!-- /trajectory -->
+
+    <!-- Stats Row -->
+    <div id="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Distance from Earth</div>
+        <div class="stat-value" id="stat-dist">—<span class="stat-unit">mi</span></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Mission Phase</div>
+        <div class="stat-value" style="font-size:13px;" id="stat-phase">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Flight Day</div>
+        <div class="stat-value" id="stat-day">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Time to Splashdown</div>
+        <div class="stat-value" id="stat-splash">—</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Max Distance Record</div>
+        <div class="stat-value">252,756<span class="stat-unit">mi</span></div>
+      </div>
+    </div>
+
+    <!-- Phase Progress Bar -->
+    <div id="phase-section">
+      <div class="section-heading">Mission Timeline</div>
+      <div class="phase-track">
+        <div class="phase-node">
+          <div class="phase-circle done">✓</div>
+          <div class="phase-text done">Launch<br/>Apr 1</div>
+        </div>
+        <div class="phase-connector done"></div>
+        <div class="phase-node">
+          <div class="phase-circle done">✓</div>
+          <div class="phase-text done">High Earth<br/>Orbit</div>
+        </div>
+        <div class="phase-connector done"></div>
+        <div class="phase-node">
+          <div class="phase-circle done">✓</div>
+          <div class="phase-text done">Trans-Lunar<br/>Injection</div>
+        </div>
+        <div class="phase-connector done"></div>
+        <div class="phase-node">
+          <div class="phase-circle done">✓</div>
+          <div class="phase-text done">Lunar<br/>Approach</div>
+        </div>
+        <div class="phase-connector done"></div>
+        <div class="phase-node">
+          <div class="phase-circle done">✓</div>
+          <div class="phase-text done">Lunar<br/>Flyby Apr 6</div>
+        </div>
+        <div class="phase-connector done"></div>
+        <div class="phase-node">
+          <div class="phase-circle active">◉</div>
+          <div class="phase-text active">Return<br/>Trajectory</div>
+        </div>
+        <div class="phase-connector"></div>
+        <div class="phase-node">
+          <div class="phase-circle">○</div>
+          <div class="phase-text">Re-entry &amp;<br/>Splashdown</div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── GALLERY ─────────────────────────────────────── -->
+    <div id="gallery-section">
+      <div class="gallery-heading">Mission Imagery — Far Side of Moon &amp; Earth Views</div>
+      <div class="gallery-grid">
+
+        <!-- Image 1: Earthset -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009288.jpg"
+                 alt="Earthset from the Moon's far side"
+                 onerror="this.parentNode.innerHTML=renderFallback('🌍','Earthset — Earth setting behind the Moon\'s limb')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009288 · April 6, 2026 · 18:41 EDT</div>
+            <h4>Earthset — Far Side of the Moon</h4>
+            <p>Earth sets over the Moon's curved limb, evoking the iconic "Earthrise" photo from Apollo 8 (1968). Clouds over Australia are visible on Earth's day side.</p>
+          </div>
+        </div>
+
+        <!-- Image 2: Solar Eclipse -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009573.jpg"
+                 alt="Total solar eclipse viewed from Orion"
+                 onerror="this.parentNode.innerHTML=renderFallback('☀️','Solar Eclipse from deep space')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009573 · April 6, 2026</div>
+            <h4>Total Solar Eclipse from Deep Space</h4>
+            <p>The Moon fully eclipses the Sun as seen from Orion — nearly 54 minutes of totality. The solar corona is visible, along with Saturn and Mars in the background.</p>
+          </div>
+        </div>
+
+        <!-- Image 3: Vavilov Crater -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009282.jpg"
+                 alt="Vavilov Crater on Moon far side"
+                 onerror="this.parentNode.innerHTML=renderFallback('🌑','Vavilov Crater — Moon far side')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009282 · April 6, 2026</div>
+            <h4>Vavilov Crater — Lunar Far Side</h4>
+            <p>A close-up of Vavilov Crater on the rim of the Hertzsprung Basin. Long terminator shadows accentuate the jagged terrain, never before seen by human eyes.</p>
+          </div>
+        </div>
+
+        <!-- Image 4: Earthrise -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009280.jpg"
+                 alt="Earthrise captured by Artemis II crew"
+                 onerror="this.parentNode.innerHTML=renderFallback('🌏','Earthrise — Apr 6 19:22 EDT')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009280 · April 6, 2026 · 19:22 EDT</div>
+            <h4>Earthrise — Return of an Icon</h4>
+            <p>Earth rises as a delicate crescent above the lunar surface, its soft blue hue contrasting against the blackness of deep space as Orion completes the far-side pass.</p>
+          </div>
+        </div>
+
+        <!-- Image 5: Crew during eclipse -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009302.jpg"
+                 alt="Artemis II crew using eclipse glasses"
+                 onerror="this.parentNode.innerHTML=renderFallback('👩‍🚀','Crew using eclipse viewers')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009302 · April 6, 2026</div>
+            <h4>Crew Viewing the Eclipse</h4>
+            <p>Mission Specialist Christina Koch and Mission Specialist Jeremy Hansen use eclipse viewers — the first time eclipse glasses have been used at the Moon.</p>
+          </div>
+        </div>
+
+        <!-- Image 6: Moon terminator -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009281.jpg"
+                 alt="Moon terminator boundary photographed during flyby"
+                 onerror="this.parentNode.innerHTML=renderFallback('🔭','Lunar terminator — Day/Night boundary')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009281 · April 6, 2026</div>
+            <h4>Lunar Terminator — Day &amp; Night</h4>
+            <p>The terminator — the boundary between lunar day and night — casts dramatic long shadows across Jule, Birkhoff, and Stebbins Craters on the far side surface.</p>
+          </div>
+        </div>
+
+        <!-- Image 7: Moon + Earth in same frame -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e009567.jpg"
+                 alt="Moon and Earth in one frame from Orion"
+                 onerror="this.parentNode.innerHTML=renderFallback('🚀','Orion — Moon &amp; Earth in one frame')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e009567 · April 6, 2026</div>
+            <h4>Earth &amp; Moon — One Frame</h4>
+            <p>Orion's camera captures both the Moon and a tiny, distant Earth in a single image — a perspective that no human spacecraft had previously achieved during a crewed mission.</p>
+          </div>
+        </div>
+
+        <!-- Image 8: Selfie with Orion -->
+        <div class="gallery-item">
+          <div class="gallery-img-wrap">
+            <img src="https://www.nasa.gov/wp-content/uploads/2026/04/art002e004357.jpg"
+                 alt="High-resolution Orion spacecraft selfie in space"
+                 onerror="this.parentNode.innerHTML=renderFallback('🛸','Orion &quot;Integrity&quot; selfie in deep space')">
+          </div>
+          <div class="gallery-caption">
+            <div class="img-date">art002e004357 · April 3, 2026 · Flight Day 2</div>
+            <h4>Orion Selfie in Deep Space</h4>
+            <p>Orion snapped this high-resolution selfie with a camera mounted on one of its solar array wings as the crew traveled toward the Moon on Flight Day 2.</p>
+          </div>
+        </div>
+
+      </div><!-- /gallery-grid -->
+    </div><!-- /gallery-section -->
+
+  </div><!-- /center-panel -->
+</div><!-- /main -->
+
+<!-- ══ FOOTER ══════════════════════════════════════════════ -->
+<footer id="footer" style="grid-column: 1 / -1;">
+  <div class="footer-text">
+    NASA Artemis II Mission Control Dashboard &nbsp;·&nbsp;
+    Orion "Integrity" &nbsp;·&nbsp; Launched April 1, 2026 · 22:35 UTC &nbsp;·&nbsp;
+    Data is illustrative based on published mission parameters
+  </div>
+  <div class="footer-links">
+    <a href="https://www.nasa.gov/artemis" target="_blank">NASA Artemis</a>
+    <a href="https://www.nasa.gov/blogs/missions/" target="_blank">Mission Blog</a>
+    <a href="https://www.nasa.gov/gallery/lunar-flyby/" target="_blank">Image Gallery</a>
+    <a href="https://www.nasa.gov/missions/nasa-answers-your-most-pressing-artemis-ii-questions/" target="_blank">Mission FAQ</a>
+  </div>
+</footer>
+
+<script>
+// ─── MISSION CONSTANTS ──────────────────────────────────────
+const LAUNCH_UTC = new Date('2026-04-01T22:35:00Z');
+const SPLASHDOWN_UTC = new Date('2026-04-10T00:07:00Z');
+const TOTAL_MISSION_MS = SPLASHDOWN_UTC - LAUNCH_UTC;
+const MAX_DIST_MI = 252756; // at lunar flyby peak (Apr 6)
+
+// Mission phases with distance profiles
+const PHASES = [
+  { name: 'Launch & Ascent',           startDay: 0,    endDay: 0.2,  distStart: 0,       distEnd: 200      },
+  { name: 'High Earth Orbit',          startDay: 0.2,  endDay: 1.5,  distStart: 200,     distEnd: 12000    },
+  { name: 'Trans-Lunar Injection',     startDay: 1.5,  endDay: 2.0,  distStart: 12000,   distEnd: 45000    },
+  { name: 'Translunar Coast',          startDay: 2.0,  endDay: 5.0,  distStart: 45000,   distEnd: 200000   },
+  { name: 'Lunar Approach',            startDay: 5.0,  endDay: 5.8,  distStart: 200000,  distEnd: 248655   },
+  { name: 'Lunar Flyby',              startDay: 5.8,  endDay: 6.3,  distStart: 248655,  distEnd: MAX_DIST_MI },
+  { name: 'Return Trajectory',         startDay: 6.3,  endDay: 9.5,  distStart: MAX_DIST_MI, distEnd: 15000 },
+  { name: 'Atmospheric Re-entry',      startDay: 9.5,  endDay: 10.0, distStart: 15000,   distEnd: 0        },
+];
+
+function getElapsedDays() {
+  const now = new Date();
+  const elapsed = now - LAUNCH_UTC;
+  return elapsed / (1000 * 3600 * 24);
+}
+
+function getCurrentPhase(daysSinceLaunch) {
+  for (let ph of PHASES) {
+    if (daysSinceLaunch >= ph.startDay && daysSinceLaunch < ph.endDay) return ph;
+  }
+  if (daysSinceLaunch < 0) return { name: 'Pre-Launch', distStart: 0, distEnd: 0, startDay: 0, endDay: 0 };
+  return PHASES[PHASES.length - 1];
+}
+
+function getDistanceMi(daysSinceLaunch) {
+  const ph = getCurrentPhase(daysSinceLaunch);
+  if (!ph) return 0;
+  const t = Math.max(0, Math.min(1, (daysSinceLaunch - ph.startDay) / (ph.endDay - ph.startDay)));
+  return Math.round(ph.distStart + (ph.distEnd - ph.distStart) * t);
+}
+
+// Get Orion position on SVG (using cubic bezier approximation)
+function getOrionXY(daysSinceLaunch) {
+  const d = Math.max(0, Math.min(10, daysSinceLaunch));
+  const t = d / 10; // 0 = Earth, 1 = end
+
+  // Outbound: 0..0.55 of t → Earth to Moon vicinity
+  // Return:   0.55..1 of t → Moon back to Earth
+  if (t <= 0.55) {
+    const u = t / 0.55; // 0 to 1 on outbound arc
+    // Quadratic bezier: P0=Earth edge, P1=control top, P2=Moon start
+    const P0 = { x: 150, y: 175 };
+    const P1 = { x: 420, y: 30  };
+    const P2 = { x: 710, y: 185 };
+    const x = (1-u)*(1-u)*P0.x + 2*(1-u)*u*P1.x + u*u*P2.x;
+    const y = (1-u)*(1-u)*P0.y + 2*(1-u)*u*P1.y + u*u*P2.y;
+    return { x, y };
+  } else {
+    const u = (t - 0.55) / 0.45;
+    // Return arc
+    const P0 = { x: 710, y: 215 };
+    const P1 = { x: 420, y: 370 };
+    const P2 = { x: 148, y: 243 };
+    const x = (1-u)*(1-u)*P0.x + 2*(1-u)*u*P1.x + u*u*P2.x;
+    const y = (1-u)*(1-u)*P0.y + 2*(1-u)*u*P1.y + u*u*P2.y;
+    return { x, y };
+  }
+}
+
+// ─── Pad number ─────────────────────────────────────────────
+function pad(n, w) { return String(Math.floor(n)).padStart(w, '0'); }
+
+// ─── Main tick ──────────────────────────────────────────────
+function tick() {
+  const now = new Date();
+  const elapsed = now - LAUNCH_UTC;
+  const toSplash = SPLASHDOWN_UTC - now;
+  const daysSinceLaunch = elapsed / (1000 * 3600 * 24);
+  const flightDay = Math.max(1, Math.ceil(daysSinceLaunch));
+
+  // MET
+  if (elapsed >= 0) {
+    const totalSec = Math.floor(elapsed / 1000);
+    const d = Math.floor(totalSec / 86400);
+    const h = Math.floor((totalSec % 86400) / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    document.getElementById('met-display').textContent =
+      `${pad(d,3)}:${pad(h,2)}:${pad(m,2)}:${pad(s,2)}`;
+  }
+
+  // Distance
+  const dist = getDistanceMi(daysSinceLaunch);
+  const distStr = dist.toLocaleString();
+
+  // Phase
+  const phase = getCurrentPhase(daysSinceLaunch);
+  const phaseName = phase ? phase.name : '—';
+
+  // Update SVG distance & phase
+  document.getElementById('svg-distance').textContent = `${distStr} mi from Earth`;
+  document.getElementById('svg-phase').textContent = `PHASE: ${phaseName.toUpperCase()}`;
+
+  // Update stats
+  document.getElementById('stat-dist').innerHTML = `${distStr}<span class="stat-unit">mi</span>`;
+  document.getElementById('stat-phase').textContent = phaseName;
+  document.getElementById('stat-day').textContent = `Day ${flightDay}`;
+  document.getElementById('flight-day').textContent = flightDay;
+
+  // Time to splashdown
+  if (toSplash > 0) {
+    const tsd = Math.floor(toSplash / 86400000);
+    const tsh = Math.floor((toSplash % 86400000) / 3600000);
+    const tsm = Math.floor((toSplash % 3600000) / 60000);
+    document.getElementById('stat-splash').innerHTML =
+      `${pad(tsd,2)}d ${pad(tsh,2)}h ${pad(tsm,2)}m`;
+  } else {
+    document.getElementById('stat-splash').textContent = 'SPLASHDOWN';
+  }
+
+  // Orion position on SVG
+  const pos = getOrionXY(daysSinceLaunch);
+  const craft = document.getElementById('orion-craft');
+  if (craft) {
+    craft.setAttribute('transform', `translate(${pos.x.toFixed(1)}, ${pos.y.toFixed(1)})`);
+  }
+}
+
+// Fallback SVG for gallery images that fail to load
+function renderFallback(icon, label) {
+  return `<div class="img-placeholder" style="background:var(--space-dark);flex-direction:column;gap:8px;">
+    <span style="font-size:36px;">${icon}</span>
+    <span style="font-size:11px;color:var(--text-muted);text-align:center;padding:0 12px;">${label}</span>
+    <span style="font-size:10px;color:var(--accent-blue);">Image: NASA</span>
+  </div>`;
+}
+window.renderFallback = renderFallback;
+
+// Start
+tick();
+setInterval(tick, 1000);
+</script>
+</body>
+</html>
